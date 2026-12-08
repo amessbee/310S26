@@ -37,6 +37,69 @@
     }
   }
 
+  // ── "Show more" helpers ──
+  function makeToggle(onToggle, moreLabel) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "show-more";
+    btn.setAttribute("aria-expanded", "false");
+    btn.textContent = moreLabel;
+    let expanded = false;
+    btn.addEventListener("click", () => {
+      expanded = !expanded;
+      btn.setAttribute("aria-expanded", String(expanded));
+      btn.textContent = expanded ? "Show less" : moreLabel;
+      onToggle(expanded);
+      if (!expanded) {
+        const section = btn.closest("section");
+        if (section && section.getBoundingClientRect().top < 0) {
+          const header = document.querySelector(".header");
+          const y =
+            section.getBoundingClientRect().top +
+            window.pageYOffset -
+            (header ? header.offsetHeight : 80);
+          window.scrollTo({ top: y, behavior: "smooth" });
+        }
+      }
+    });
+    return btn;
+  }
+
+  // Show only the first `limit` children of `container`; reveal the rest on click.
+  function limitItems(container, limit) {
+    if (!container) return;
+    const items = Array.from(container.children);
+    if (items.length <= limit) return;
+    const extra = items.slice(limit);
+    extra.forEach((el) => el.classList.add("is-collapsed"));
+    const btn = makeToggle(
+      (expanded) =>
+        extra.forEach((el) => el.classList.toggle("is-collapsed", !expanded)),
+      `Show ${extra.length} more`,
+    );
+    container.after(btn);
+  }
+
+  // Clamp a section's body to a max height; reveal the rest on click.
+  const CLAMP_HEIGHT = 380;
+  function clampSection(section) {
+    if (!section || section.querySelector(".clamp-body")) return;
+    const title = section.querySelector(".section-title");
+    const body = document.createElement("div");
+    body.className = "clamp-body";
+    const children = Array.from(section.children).filter((c) => c !== title);
+    children.forEach((c) => body.appendChild(c));
+    section.appendChild(body);
+    if (body.scrollHeight <= CLAMP_HEIGHT + 120) return;
+    body.classList.add("is-clamped");
+    body.style.maxHeight = CLAMP_HEIGHT + "px";
+    const btn = makeToggle((expanded) => {
+      body.classList.toggle("is-clamped", !expanded);
+      body.style.maxHeight = expanded ? "none" : CLAMP_HEIGHT + "px";
+    }, "Show more");
+    body.after(btn);
+  }
+
   async function renderAnnouncements() {
     const el = document.getElementById("announcements-list");
     if (!el) return;
@@ -64,6 +127,7 @@
       )
       .join("");
     el.innerHTML = `<div class="ann-list">${items}</div>`;
+    limitItems(el.querySelector(".ann-list"), 5);
   }
 
   async function renderStaff() {
@@ -262,6 +326,7 @@
         </div>`;
         })
         .join("");
+      limitItems(materialsEl, 6);
     }
     if (plansEl && data.plans) {
       plansEl.innerHTML = data.plans
@@ -278,10 +343,16 @@
     }
   }
 
-  renderAnnouncements();
-  renderStaff();
-  renderSchedule();
-  renderLectures();
+  Promise.all([
+    renderAnnouncements(),
+    renderStaff(),
+    renderSchedule(),
+    renderLectures(),
+  ]).then(() => {
+    ["schedule", "syllabus", "staff", "contact", "misc"].forEach((id) =>
+      clampSection(document.getElementById(id)),
+    );
+  });
 
   // Simple hash-based router for single-page tabs
   const sections = [

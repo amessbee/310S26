@@ -461,3 +461,30 @@ blockquote.sample {
   .hero h1 { font-size: 2rem; }
   .hero { padding: 2.5rem 0 2rem; }
 }
+
+/* ── SHOW MORE ── */
+.is-collapsed { display: none !important; }
+.clamp-body { position: relative; overflow: hidden; }
+.clamp-body.is-clamped::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 90px;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
+}
+.show-more {
+  display: block;
+  margin: 0.9rem auto 0;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 0.38rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+.show-more:hover { background: var(--badge-bg); border-color: var(--accent); }
