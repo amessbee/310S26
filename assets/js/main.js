@@ -110,6 +110,7 @@
     const data = await loadJSON("data/lectures.json");
     if (!data) return;
     if (materialsEl) {
+      const topics = data.topics || {};
       const notes = (data.notes || []).map((n) => ({
         date: n.date,
         title: n.title,
@@ -256,6 +257,7 @@
         <div class="card">
           <div class="kicker">${item.date}</div>
           <h3>${item.title}</h3>
+          ${topics[item.date] ? `<p class="small lecture-topic">${topics[item.date]}</p>` : ""}
           ${chips ? `<div class="chip-row">${chips}</div>` : ""}
         </div>`;
         })
